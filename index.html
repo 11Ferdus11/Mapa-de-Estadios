@@ -252,18 +252,22 @@ function focus(n){foc=n;if(n){const rs=GEO().find(g=>g[0]==n)[1],bb=r=>{let a=[1
  vb={x:b[0]*k-(b[2]-b[0])*k*p,y:-b[3]-(b[3]-b[1])*p,w:(b[2]-b[0])*k*(1+2*p),h:(b[3]-b[1])*(1+2*p)}}else reset();
  sel=null;$('#bk').style.display=foc?'':'none';$('#fn').textContent=foc||'';det();render();lists()}
 const K=()=>Math.cos((V[cur].b[1]+V[cur].b[3])/2*Math.PI/180);
+const slug=s=>s.cl.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),cr={};let rq=0;
+const later=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render();lists();if(sel)det()})};
+const crest=s=>S.i[s.id]||cr[s.id]||null;
+function probe(L){for(const s of L){if(cr[s.id]!==undefined)continue;cr[s.id]=false;const u='escudos/'+slug(s)+'.png',im=new Image();im.onload=()=>{cr[s.id]=u;later()};im.src=u}}
 const fd=d=>d?d.split('-').reverse().join('/'):'';
 function reset(){const b=V[cur].b,k=K();vb={x:b[0]*k,y:-b[3],w:(b[2]-b[0])*k,h:b[3]-b[1]}}
 function fit(){const W=svg.clientWidth||600,H=svg.clientHeight||400,ar=W/H,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;
  if(vb.w/vb.h<ar)vb.w=vb.h*ar;else vb.h=vb.w/ar;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2}
-function render(){fit();const k=K(),r=vb.h*.025,sw=vb.h*.0015;let h='';
+function render(){fit();probe(items());const k=K(),r=vb.h*.025,sw=vb.h*.0015;let h='';
  paths().forEach(([n,d],i)=>{h+=`<path style="fill:hsl(${(i*137.5)%360} 55% var(--tl))" class="t ${(cur=='m'&&n=='Madrid')||n==foc?'f':''} ${cur=='m'&&n!='Madrid'?'o':''}" data-n="${esc(n)}" d="${d}"><title>${esc(n)}</title></path>`});
  const its=items(),gp=[],off={};for(const s of its){const g=gp.find(a=>Math.abs(a[0].lat-s.lat)<.005&&Math.abs(a[0].lon-s.lon)<.005);g?g.push(s):gp.push([s])}
  for(const g of gp)g.forEach((s,j)=>off[s.id]=(j-(g.length-1)/2)*r*2.1);
- for(const s of its){const v=VS(s.id).length,im=S.i[s.id];
+ for(const s of its){const v=VS(s.id).length,im=crest(s);
   h+=`<g class="m ${v?'v':'u'} ${sel==s.id?'s':''}" data-id="${s.id}" transform="translate(${s.lon*k+off[s.id]} ${-s.lat})"><title>${esc(s.st)} · ${esc(s.cl)}</title><circle r="${r}" fill="${im?'#fff':s.col}"/>${im?`<image href="${im}" x="${-r*.85}" y="${-r*.85}" width="${r*1.7}" height="${r*1.7}"/>`:`<text font-size="${r*.62}">${esc(s.ab)}</text>`}</g>`}
  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.innerHTML=h}
-const bd=s=>`<span class="bd" style="background:${S.i[s.id]?'#fff':s.col}">${S.i[s.id]?`<img src="${S.i[s.id]}">`:esc(s.ab)}</span>`;
+const bd=s=>`<span class="bd" style="background:${crest(s)?'#fff':s.col}">${crest(s)?`<img src="${crest(s)}">`:esc(s.ab)}</span>`;
 function lists(){const all=items(),lastD=s=>VS(s.id).map(x=>x.d||'').sort().pop(),vis=all.filter(s=>VS(s.id).length).sort((a,b)=>lastD(b).localeCompare(lastD(a))),pen=all.filter(s=>!VS(s.id).length),nv=vis.reduce((n,s)=>n+VS(s.id).length,0);
  $('#cnt').textContent=`${vis.length} de ${all.length} visitados · ${nv} visitas`;
  $('#tv').className=lt=='v'?'on':'';$('#tp').className=lt=='p'?'on':'';
@@ -277,7 +281,7 @@ function det(){const s=items().find(x=>x.id==sel);if(!s){$('#det').innerHTML='<p
  <label>Fecha de la visita<input type="date" id="fd" value="${esc(v.d)}"></label>
  <label>Partido<input id="fm" value="${esc(v.m)}" placeholder="Real Madrid – Betis"></label>
  <label>Resultado<input id="fr" value="${esc(v.r)}" placeholder="2-1"></label>
- <label>Escudo (sube una imagen)<input type="file" id="ff" accept="image/*"></label>
+ <p class="mu">Escudo: sube <b>escudos/${slug(s)}.png</b> a GitHub ${crest(s)&&!S.i[s.id]?'✓ cargado':S.i[s.id]?'(usando uno guardado en este navegador)':'(todavía no está)'}</p><label>Escudo solo en este navegador (opcional)<input type="file" id="ff" accept="image/*"></label>
  <div class="row"><button id="bs" class="on">${ed>=0?'Guardar cambios':'Guardar visita'}</button>${ed>=0?'<button id="bq">Cancelar</button>':''}${s.id[0]=='c'?'<button id="bx">Eliminar estadio</button>':''}</div>`;
  $('#bs').onclick=()=>{const o={d:$('#fd').value,m:$('#fm').value,r:$('#fr').value};if(!o.d&&!o.m&&!o.r){alert('Rellena al menos la fecha, el partido o el resultado.');return}
   const arr=VS(s.id).slice();if(ed>=0)arr[ed]=o;else arr.push(o);S.v[s.id]=arr;ed=-1;sv();det();render();lists()};
