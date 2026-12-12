@@ -36,11 +36,11 @@ details{border:1px dashed var(--bd);border-radius:8px;padding:6px 8px}summary{cu
 <aside class="side">
 <div id="det"><p class="mu">Pulsa un estadio del mapa o de la lista para registrar tu visita.</p></div>
 <details id="ad"><summary>➕ Añadir estadio propio</summary>
-<p class="mu">Con este panel abierto, haz clic en el mapa para fijar las coordenadas. Aparecerá en los tres mapas.</p>
+<p class="mu">Escribe el nombre del estadio (y el club si quieres): lo situaré yo en el mapa. Si hay varios sitios con ese nombre, pulsa 🔎 y elige. También puedes hacer clic en el mapa. Aparecerá en los tres mapas.</p>
 <label>Estadio<input id="an"></label><label>Club<input id="ac"></label>
 <div class="row"><div style="flex:1"><label>Siglas<input id="ab" maxlength="4"></label></div><div style="width:70px"><label>Color<input id="ao" type="color" value="#2563eb"></label></div></div>
 <div class="row"><div style="flex:1"><label>Latitud<input id="al"></label></div><div style="flex:1"><label>Longitud<input id="ag"></label></div></div>
-<div class="row"><button id="aa">Añadir a la lista</button></div></details>
+<div class="row"><button id="gs">🔎 Buscar por nombre</button><button id="aa">Añadir a la lista</button></div><div id="gr"></div><p class="mu" id="gm"></p></details>
 <details id="bk2"><summary>💾 Copia de seguridad (pasar datos al móvil)</summary><p class="mu">Exporta en un dispositivo, copia el texto e impórtalo en el otro.</p><textarea id="bt" rows="3" style="width:100%;background:var(--bg);color:inherit;border:1px solid var(--bd);border-radius:6px"></textarea><div class="row"><button id="be">Exportar</button><button id="bi">Importar</button></div></details>
 <div class="row" style="margin:0"><button id="tv" class="on">Visitados</button><button id="tp">Por visitar</button></div>
 <ul id="ls"></ul>
@@ -236,10 +236,11 @@ Stadio Olimpico|Lazio|41.9340|12.4547|#87d8f7|LAZ|e`;
 const R=D.split('\n').map((s,i)=>{const p=s.split('|');return{id:'b'+i,st:p[0],cl:p[1],lat:+p[2],lon:+p[3],col:p[4],ab:p[5],tg:p[6]}});
 const V={m:{n:'Madrid',b:[-4.6,39.85,-3.0,41.2]},s:{n:'España',b:[-9.8,35.8,4.6,43.9]},e:{n:'Europa',b:[-10,36.5,16,56.5]}};
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S;try{S=JSON.parse(localStorage.getItem('fm')||'')}catch(e){}S=S||{v:{},c:[],i:{}};
+try{const r0=localStorage.getItem('fm');if(r0&&!localStorage.getItem('fm_bak'))localStorage.setItem('fm_bak',r0)}catch(e){}
+let S;try{S=JSON.parse(localStorage.getItem('fm')||'')}catch(e){}S=S||{v:{},c:[],i:{}};const mig=()=>{for(const k in S.v)if(!Array.isArray(S.v[k]))S.v[k]=[S.v[k]]};mig();const VS=id=>S.v[id]||[];
 const sv=()=>{try{localStorage.setItem('fm',JSON.stringify(S))}catch(e){}};
 let cur='m',sel=null,vb,lt='v',moved=0;const svg=$('#map');
-let foc=null;const GEO=()=>cur=='e'?GE:GP,pc={},tc={};
+let foc=null,ed=-1;const GEO=()=>cur=='e'?GE:GP,pc={},tc={};
 const items=()=>[...R,...S.c].filter(x=>x.tg.includes(cur)&&(!foc||terr(x)==foc));
 function paths(){const k=K(),key=(cur=='e'?'e':'p')+k.toFixed(3);return pc[key]||(pc[key]=GEO().map(([n,rs])=>[n,rs.map(r=>{let d='';for(let i=0;i<r.length;i+=2)d+=(i?'L':'M')+(r[i]*k).toFixed(2)+' '+(-r[i+1]).toFixed(2);return d+'Z'}).join('')]))}
 function inR(r,x,y){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!=(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c}
@@ -259,28 +260,33 @@ function render(){fit();const k=K(),r=vb.h*.025,sw=vb.h*.0015;let h='';
  paths().forEach(([n,d],i)=>{h+=`<path style="fill:hsl(${(i*137.5)%360} 55% var(--tl))" class="t ${(cur=='m'&&n=='Madrid')||n==foc?'f':''} ${cur=='m'&&n!='Madrid'?'o':''}" data-n="${esc(n)}" d="${d}"><title>${esc(n)}</title></path>`});
  const its=items(),gp=[],off={};for(const s of its){const g=gp.find(a=>Math.abs(a[0].lat-s.lat)<.005&&Math.abs(a[0].lon-s.lon)<.005);g?g.push(s):gp.push([s])}
  for(const g of gp)g.forEach((s,j)=>off[s.id]=(j-(g.length-1)/2)*r*2.1);
- for(const s of its){const v=S.v[s.id],im=S.i[s.id];
+ for(const s of its){const v=VS(s.id).length,im=S.i[s.id];
   h+=`<g class="m ${v?'v':'u'} ${sel==s.id?'s':''}" data-id="${s.id}" transform="translate(${s.lon*k+off[s.id]} ${-s.lat})"><title>${esc(s.st)} · ${esc(s.cl)}</title><circle r="${r}" fill="${im?'#fff':s.col}"/>${im?`<image href="${im}" x="${-r*.85}" y="${-r*.85}" width="${r*1.7}" height="${r*1.7}"/>`:`<text font-size="${r*.62}">${esc(s.ab)}</text>`}</g>`}
  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.innerHTML=h}
 const bd=s=>`<span class="bd" style="background:${S.i[s.id]?'#fff':s.col}">${S.i[s.id]?`<img src="${S.i[s.id]}">`:esc(s.ab)}</span>`;
-function lists(){const all=items(),vis=all.filter(s=>S.v[s.id]).sort((a,b)=>(S.v[b.id].d||'').localeCompare(S.v[a.id].d||'')),pen=all.filter(s=>!S.v[s.id]);
- $('#cnt').textContent=`${vis.length} de ${all.length} visitados`;
+function lists(){const all=items(),lastD=s=>VS(s.id).map(x=>x.d||'').sort().pop(),vis=all.filter(s=>VS(s.id).length).sort((a,b)=>lastD(b).localeCompare(lastD(a))),pen=all.filter(s=>!VS(s.id).length),nv=vis.reduce((n,s)=>n+VS(s.id).length,0);
+ $('#cnt').textContent=`${vis.length} de ${all.length} visitados · ${nv} visitas`;
  $('#tv').className=lt=='v'?'on':'';$('#tp').className=lt=='p'?'on':'';
  const L=lt=='v'?vis:pen;
- $('#ls').innerHTML=L.length?L.map(s=>{const v=S.v[s.id]||{};return`<li class="${v.d||S.v[s.id]?'':'u'}" data-id="${s.id}">${bd(s)}<div><b>${esc(s.cl)}</b> <span class="mu">${esc(s.st)}</span>${S.v[s.id]?`<br><span class="mu">${fd(v.d)} · ${esc(v.m)} · ${esc(v.r)}</span>`:''}</div></li>`}).join(''):'<li class="mu">Nada por aquí todavía.</li>'}
-function det(){const s=items().find(x=>x.id==sel);if(!s){$('#det').innerHTML='<p class="mu">Pulsa un estadio del mapa o de la lista para registrar tu visita.</p>';return}
- const v=S.v[s.id]||{};
+ $('#ls').innerHTML=L.length?L.map(s=>{const vs=VS(s.id).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));return`<li class="${vs.length?'':'u'}" data-id="${s.id}">${bd(s)}<div><b>${esc(s.cl)}</b> <span class="mu">${esc(s.st)}</span>${vs.map(v=>`<br><span class="mu">${fd(v.d)} · ${esc(v.m)} · ${esc(v.r)}</span>`).join('')}</div></li>`}).join(''):'<li class="mu">Nada por aquí todavía.</li>'}
+function det(){const s=items().find(x=>x.id==sel);if(!s){$('#det').innerHTML='<p class="mu">Pulsa un estadio del mapa o de la lista para registrar tus visitas.</p>';return}
+ const vs=VS(s.id),v=(ed>=0&&vs[ed])||{};
  $('#det').innerHTML=`<h3>${esc(s.st)}</h3><div class="mu">${esc(s.cl)}</div>
+ ${vs.length?`<div class="mu" style="margin-top:6px">Visitas (${vs.length})</div><ul>${vs.map((x,i)=>[x,i]).sort((p,q)=>(q[0].d||'').localeCompare(p[0].d||'')).map(([x,i])=>`<li style="cursor:default"><div style="flex:1">${fd(x.d)} · ${esc(x.m)} · ${esc(x.r)}</div><button data-e="${i}" title="Editar">✏️</button><button data-x="${i}" title="Borrar">🗑</button></li>`).join('')}</ul>`:''}
+ <div style="margin-top:8px"><b>${ed>=0?'Editar visita':'Añadir una visita'}</b></div>
  <label>Fecha de la visita<input type="date" id="fd" value="${esc(v.d)}"></label>
  <label>Partido<input id="fm" value="${esc(v.m)}" placeholder="Real Madrid – Betis"></label>
  <label>Resultado<input id="fr" value="${esc(v.r)}" placeholder="2-1"></label>
  <label>Escudo (sube una imagen)<input type="file" id="ff" accept="image/*"></label>
- <div class="row"><button id="bs" class="on">Guardar visita</button><button id="bq">Quitar visita</button>${s.id[0]=='c'?'<button id="bx">Eliminar estadio</button>':''}</div>`;
- $('#bs').onclick=()=>{S.v[s.id]={d:$('#fd').value,m:$('#fm').value,r:$('#fr').value};sv();render();lists()};
- $('#bq').onclick=()=>{delete S.v[s.id];sv();det();render();lists()};
+ <div class="row"><button id="bs" class="on">${ed>=0?'Guardar cambios':'Guardar visita'}</button>${ed>=0?'<button id="bq">Cancelar</button>':''}${s.id[0]=='c'?'<button id="bx">Eliminar estadio</button>':''}</div>`;
+ $('#bs').onclick=()=>{const o={d:$('#fd').value,m:$('#fm').value,r:$('#fr').value};if(!o.d&&!o.m&&!o.r){alert('Rellena al menos la fecha, el partido o el resultado.');return}
+  const arr=VS(s.id).slice();if(ed>=0)arr[ed]=o;else arr.push(o);S.v[s.id]=arr;ed=-1;sv();det();render();lists()};
+ if($('#bq'))$('#bq').onclick=()=>{ed=-1;det()};
+ $('#det').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{ed=+b.dataset.e;det()});
+ $('#det').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(b.dataset.s){const arr=VS(s.id).slice();arr.splice(+b.dataset.x,1);if(arr.length)S.v[s.id]=arr;else delete S.v[s.id];ed=-1;sv();det();render();lists()}else{b.dataset.s=1;b.textContent='¿Borrar?'}});
  if($('#bx'))$('#bx').onclick=()=>{S.c=S.c.filter(x=>x.id!=s.id);delete S.v[s.id];delete S.i[s.id];sel=null;sv();det();render();lists()};
  $('#ff').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=Math.min(1,96/Math.max(im.width,im.height));c.width=im.width*m;c.height=im.height*m;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.i[s.id]=c.toDataURL('image/png');sv();render();lists()};im.src=URL.createObjectURL(f)}}
-function pick(id,center){sel=id;if(center){const s=items().find(x=>x.id==id),k=K();vb.x=s.lon*k-vb.w/2;vb.y=-s.lat-vb.h/2}det();render()}
+function pick(id,center){sel=id;ed=-1;if(center){const s=items().find(x=>x.id==id),k=K();vb.x=s.lon*k-vb.w/2;vb.y=-s.lat-vb.h/2}det();render()}
 function setView(v){cur=v;sel=null;foc=null;$('#bk').style.display='none';$('#fn').textContent='';reset();det();render();lists();document.querySelectorAll('#vt button').forEach(b=>b.className=b.dataset.v==v?'on':'')}
 $('#vt').innerHTML=Object.keys(V).map(k=>`<button data-v="${k}">${V[k].n}</button>`).join(' ');
 $('#vt').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
@@ -302,12 +308,22 @@ svg.addEventListener('click',e=>{if(moved>4)return;const g=e.target.closest('.m'
  if($('#ad').open){const p=pt(e);$('#al').value=(-p.y).toFixed(4);$('#ag').value=(p.x/K()).toFixed(4);return}
  const t=e.target.closest('.t');if(t&&cur!='m')focus(t.dataset.n)});
 $('#bk').onclick=()=>focus(null);
-$('#aa').onclick=()=>{const st=$('#an').value.trim(),cl=$('#ac').value.trim()||st,la=parseFloat($('#al').value),lo=parseFloat($('#ag').value);
- if(!st||isNaN(la)||isNaN(lo)){alert('Indica al menos el nombre del estadio y sus coordenadas (haz clic en el mapa).');return}
+async function geo(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=es&q='+encodeURIComponent(q));if(!r.ok)throw 0;return r.json()}
+async function find(){const st=$('#an').value.trim(),cl=$('#ac').value.trim();if(!st)return[];$('#gm').textContent='Buscando…';$('#gr').innerHTML='';
+ try{let r=await geo(st);if(!r.length&&cl)r=await geo(st+' '+cl);if(!r.length)r=await geo(st+' estadio');
+  $('#gm').textContent=r.length?'Elige el resultado correcto:':'No lo encuentro: prueba con el nombre y la ciudad, o haz clic en el mapa.';
+  $('#gr').innerHTML=r.map((x,i)=>`<button data-i="${i}" style="display:block;width:100%;text-align:left;margin-top:4px">${esc(x.display_name.split(',').slice(0,3).join(','))}</button>`).join('');
+  $('#gr').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=r[b.dataset.i];$('#al').value=(+x.lat).toFixed(4);$('#ag').value=(+x.lon).toFixed(4);$('#gr').innerHTML='';$('#gm').textContent='Posición fijada: pulsa «Añadir a la lista».'};
+  return r}catch(e){$('#gm').textContent='No se pudo buscar (sin conexión o bloqueado). Haz clic en el mapa para fijar la posición.';return[]}}
+$('#gs').onclick=find;
+$('#aa').onclick=async()=>{const st=$('#an').value.trim(),cl=$('#ac').value.trim()||st;let la=parseFloat($('#al').value),lo=parseFloat($('#ag').value),note='';
+ if(!st){alert('Escribe el nombre del estadio.');return}
+ if(isNaN(la)||isNaN(lo)){const r=await find();if(!r.length){alert('No he podido localizar el estadio. Prueba con nombre y ciudad, o haz clic en el mapa.');return}la=+r[0].lat;lo=+r[0].lon;note=r[0].display_name}
  const s={id:'c'+Date.now(),st,cl,lat:la,lon:lo,col:$('#ao').value,ab:($('#ab').value||cl.slice(0,3)).toUpperCase(),tg:'mse'};
- S.c.push(s);sv();['an','ac','ab','al','ag'].forEach(i=>$('#'+i).value='');pick(s.id,true);lists()};
+ S.c.push(s);sv();['an','ac','ab','al','ag'].forEach(i=>$('#'+i).value='');$('#gr').innerHTML='';$('#gm').textContent=note?'Colocado en: '+note+'. Si no es el sitio correcto, elimínalo y usa 🔎 para elegir otro.':'';
+ if(foc)focus(null);vb.h=1.2;vb.w=vb.h*(svg.clientWidth/svg.clientHeight);pick(s.id,true);lists()};
 $('#be').onclick=()=>{$('#bt').value=JSON.stringify(S);$('#bt').select()};
-$('#bi').onclick=()=>{try{const o=JSON.parse($('#bt').value);if(!o.v)throw 0;S={v:o.v,c:o.c||[],i:o.i||{}};sv();setView(cur)}catch(e){alert('El texto no es una copia válida.')}};
+$('#bi').onclick=()=>{try{const o=JSON.parse($('#bt').value);if(!o.v)throw 0;S={v:o.v,c:o.c||[],i:o.i||{}};mig();sv();setView(cur)}catch(e){alert('El texto no es una copia válida.')}};
 addEventListener('resize',render);
 setView('m');
 </script></body></html>
