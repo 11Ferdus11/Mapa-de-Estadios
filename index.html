@@ -255,7 +255,8 @@ const K=()=>Math.cos((V[cur].b[1]+V[cur].b[3])/2*Math.PI/180);
 const slug=s=>s.cl.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),cr={};let rq=0;
 const later=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;render();lists();if(sel)det()})};
 const crest=s=>S.i[s.id]||cr[s.id]||null;
-function probe(L){for(const s of L){if(cr[s.id]!==undefined)continue;cr[s.id]=false;const u='escudos/'+slug(s)+'.png',im=new Image();im.onload=()=>{cr[s.id]=u;later()};im.src=u}}
+const EX=['png','jpg','jpeg','webp','svg'];
+function probe(L){for(const s of L){if(cr[s.id]!==undefined)continue;cr[s.id]=false;let i=0;const t=()=>{if(i>=EX.length)return;const u='escudos/'+slug(s)+'.'+EX[i++],im=new Image();im.onload=()=>{cr[s.id]=u;later()};im.onerror=t;im.src=u};t()}}
 const fd=d=>d?d.split('-').reverse().join('/'):'';
 function reset(){const b=V[cur].b,k=K();vb={x:b[0]*k,y:-b[3],w:(b[2]-b[0])*k,h:b[3]-b[1]}}
 function fit(){const W=svg.clientWidth||600,H=svg.clientHeight||400,ar=W/H,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;
@@ -281,7 +282,7 @@ function det(){const s=items().find(x=>x.id==sel);if(!s){$('#det').innerHTML='<p
  <label>Fecha de la visita<input type="date" id="fd" value="${esc(v.d)}"></label>
  <label>Partido<input id="fm" value="${esc(v.m)}" placeholder="Real Madrid – Betis"></label>
  <label>Resultado<input id="fr" value="${esc(v.r)}" placeholder="2-1"></label>
- <p class="mu">Escudo: sube <b>escudos/${slug(s)}.png</b> a GitHub ${crest(s)&&!S.i[s.id]?'✓ cargado':S.i[s.id]?'(usando uno guardado en este navegador)':'(todavía no está)'}</p><label>Escudo solo en este navegador (opcional)<input type="file" id="ff" accept="image/*"></label>
+ <p class="mu">Escudo: sube <b>escudos/${slug(s)}.png</b> (vale también .jpg, .webp o .svg, en minúsculas) a GitHub ${crest(s)&&!S.i[s.id]?'✓ cargado':S.i[s.id]?'(usando uno guardado en este navegador)':'(todavía no está)'}</p><label>Escudo solo en este navegador (opcional)<input type="file" id="ff" accept="image/*"></label>
  <div class="row"><button id="bs" class="on">${ed>=0?'Guardar cambios':'Guardar visita'}</button>${ed>=0?'<button id="bq">Cancelar</button>':''}${s.id[0]=='c'?'<button id="bx">Eliminar estadio</button>':''}</div>`;
  $('#bs').onclick=()=>{const o={d:$('#fd').value,m:$('#fm').value,r:$('#fr').value};if(!o.d&&!o.m&&!o.r){alert('Rellena al menos la fecha, el partido o el resultado.');return}
   const arr=VS(s.id).slice();if(ed>=0)arr[ed]=o;else arr.push(o);S.v[s.id]=arr;ed=-1;sv();det();render();lists()};
